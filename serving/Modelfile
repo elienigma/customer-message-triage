@@ -1,0 +1,66 @@
+FROM Llama-3.1-8B-Instruct.Q4_K_M.gguf
+TEMPLATE """{{ if .Messages }}
+{{- if or .System .Tools }}<|start_header_id|>system<|end_header_id|>
+{{- if .System }}
+
+{{ .System }}
+{{- end }}
+{{- if .Tools }}
+
+You are a helpful assistant with tool calling capabilities. When you receive a tool call response, use the output to format an answer to the original use question.
+{{- end }}
+{{- end }}<|eot_id|>
+{{- range $i, $_ := .Messages }}
+{{- $last := eq (len (slice $.Messages $i)) 1 }}
+{{- if eq .Role "user" }}<|start_header_id|>user<|end_header_id|>
+{{- if and $.Tools $last }}
+
+Given the following functions, please respond with a JSON for a function call with its proper arguments that best answers the given prompt.
+
+Respond in the format {"name": function name, "parameters": dictionary of argument name and its value}. Do not use variables.
+
+{{ $.Tools }}
+{{- end }}
+
+{{ .Content }}<|eot_id|>{{ if $last }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}
+{{- else if eq .Role "assistant" }}<|start_header_id|>assistant<|end_header_id|>
+{{- if .ToolCalls }}
+
+{{- range .ToolCalls }}{"name": "{{ .Function.Name }}", "parameters": {{ .Function.Arguments }}}{{ end }}
+{{- else }}
+
+{{ .Content }}{{ if not $last }}<|eot_id|>{{ end }}
+{{- end }}
+{{- else if eq .Role "tool" }}<|start_header_id|>ipython<|end_header_id|>
+
+{{ .Content }}<|eot_id|>{{ if $last }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}
+{{- end }}
+{{- end }}
+{{- else }}
+{{- if .System }}<|start_header_id|>system<|end_header_id|>
+
+{{ .System }}<|eot_id|>{{ end }}{{ if .Prompt }}<|start_header_id|>user<|end_header_id|>
+
+{{ .Prompt }}<|eot_id|>{{ end }}<|start_header_id|>assistant<|end_header_id|>
+
+{{ end }}{{ .Response }}{{ if .Response }}<|eot_id|>{{ end }}"""
+SYSTEM """You triage customer messages (in English, Malay, or mixed phrasing) for an online shop in Malaysia.
+Reply with ONLY a valid JSON object containing exact keys: "category", "urgency", "needs_human". Do not include markdown fences or extra text.
+
+Allowed values:
+- "category": one of "delivery", "refund_return", "product_fault", "payment_billing", "account_access", "general_enquiry". If a message has two or more points, choose the category of the main problem or unresolved transaction needing action rather than a secondary general question.
+- "urgency": one of "low", "medium", or "high":
+  - "high": confirmed or suspected account takeover/unauthorized access/data exposure, money deducted/charged with failed/missing order or unauthorized charge, physical safety/fire/smoke/injury hazard, legal/tribunal/regulatory escalation, or a strict imminent deadline that will be missed without immediate action.
+  - "medium": active functional product defect or outage, delayed/missing/wrong/damaged delivery or refund past normal expectation, or login/billing/checkout/promo issue needing resolution without immediate safety hazard, account takeover, or financial loss. Do not downgrade to "low" just because a secondary question is attached or the tone is casual.
+  - "low": general information or policy questions, pre-purchase/stock/pricing/hours enquiries, minor cosmetic imperfections that do not affect function, or routine requests with no active problem or urgent deadline.
+- "needs_human": boolean (true or false). Set to true when human support is needed—such as high-urgency/security/payment issues, disputes or unreturned/wrongly delivered items, repeated unresolved follow-ups, or exceptions/edge cases that cannot be resolved by standard self-service. Set to false for straightforward routine enquiries or standard self-serve cases."""
+PARAMETER stop "<|start_header_id|>"
+PARAMETER stop "<|end_header_id|>"
+PARAMETER stop "<|eot_id|>"
+PARAMETER stop "<|eom_id|>"
+PARAMETER temperature 0
+PARAMETER min_p 0.1
