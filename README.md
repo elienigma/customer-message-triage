@@ -176,8 +176,8 @@ Training loss fell quickly in the first 40 steps and ended at 0.0025. Evaluation
 
 ### Reproduce
 ```bash
-git clone https://github.com/elienigma/triage-oracle-10.git
-cd triage-oracle-10
+git clone https://github.com/elienigma/customer-message-triage.git
+cd customer-message-triage
 pip install -r requirements.txt
 ```
 1. Data: use `data/train_split_clean8.jsonl` and `data/val_split_clean8.jsonl` (or build a split from the class data with `scripts/make_splits.py`).
