@@ -246,4 +246,4 @@ The report and predictions are in [`results/`](results/).
 Our course instructors, Meta (Llama 3.1) and Unsloth.
 
 ## Authors
-GitHub [@elienigma](https://github.com/elienigma) · Hugging Face [@eliiii1](https://huggingface.co/eliiii1)
+GitHub [@elienigma](https://github.com/elienigma) · Hugging Face [@eliiii1](https://huggingface.co/eliiii1) · Team Oracle
